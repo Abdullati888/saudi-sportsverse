@@ -73,7 +73,17 @@ const lvlName = l => LN[Math.min(l - 1, LN.length - 1)];
 const daily = () => CH[new Date().getDate() % CH.length];
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const wa = (t, num) => 'https://wa.me/' + (num || CONFIG.whatsapp) + '?text=' + encodeURIComponent(t);
-const openWa = (t, num) => window.open(wa(t, num), '_blank', 'noopener');
+function openWa(t, num) {
+  const url = wa(t, num); let w = null;
+  try { w = window.open(url, '_blank', 'noopener'); } catch (e) {}
+  if (w) return;
+  // عند منع النوافذ المنبثقة: نافذة داخلية فيها رابط واتساب
+  document.querySelectorAll('.wadlg').forEach(x => x.remove());
+  const d = document.createElement('div'); d.className = 'wadlg';
+  d.innerHTML = `<div class="card"><h3>${WA_ICON} أكمل عبر واتساب</h3><p class="mut">رسالتك جاهزة، اضغط الزر لفتح واتساب وإرسالها.</p><a class="btn wa lg" href="${url}" target="_blank" rel="noopener">فتح واتساب</a><button class="btn ghost" onclick="this.closest('.wadlg').remove()">إغلاق</button></div>`;
+  d.onclick = e => { if (e.target === d) d.remove(); }; d.querySelector('a').addEventListener('click', () => setTimeout(() => d.remove(), 300));
+  document.body.appendChild(d);
+}
 const dn = p => (!p || p.hidden || !p.name) ? 'مشارك مخفي' : p.name;
 const ago = ts => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? 'الآن' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' س' : 'قبل ' + Math.round(m / 1440) + ' ي'; };
 const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
@@ -198,7 +208,8 @@ function saveProfile() {
   EDIT = false; render(); pushProfile(); toast('تم حفظ ملفك ✓');
 }
 function setFlag(k, v) { U[k] = v; render(); pushProfile(); toast(k === 'hidden' ? (v ? 'اسمك مخفي الآن في المنافسات والشات 🙈' : 'اسمك ظاهر الآن ✓') : (v ? 'تم: أنت متاح للانضمام للفرق ✅' : 'تم: غير متاح حاليًا')); }
-function logout() { if (!confirm('تسجيل الخروج وحذف بياناتك من هذا المتصفح؟')) return; localStorage.removeItem(KEY); location.reload(); }
+let OUT = 0;
+function logout() { if (Date.now() - OUT > 4000) { OUT = Date.now(); toast('اضغط "خروج" مرة ثانية للتأكيد — سيتم حذف بياناتك من هذا المتصفح'); return; } try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
 
 // ---------- التحديات والفعاليات ----------
 function joinCh(id) { if (sub('c', id)) return; const x = CH.find(c => c.id === id); SUB.push({ k: 'c', id, t: x.t, team: U.team, p: Math.round(x.p * (x.id === daily().id ? 2 : 1) * mult()), st: 'منضم' }); render(); }
